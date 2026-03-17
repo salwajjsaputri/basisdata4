@@ -1,0 +1,188 @@
+-- ======================================================
+-- Tugas Modul 4 - Fungsi Agregasi dan Filter Data
+-- Nama File: TugasModul4_DBMS_2505060051.sql
+-- ======================================================
+
+-- Menonaktifkan pengecekan foreign key sementara
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- Hapus database jika sudah ada, lalu buat yang baru
+DROP DATABASE IF EXISTS TugasModul4_DBMS;
+CREATE DATABASE TugasModul4_DBMS;
+USE TugasModul4_DBMS;
+
+-- ======================================================
+-- MEMBUAT TABEL UNTUK SOAL UTAMA (MAHASISWA)
+-- ======================================================
+
+-- 1. Tabel Mahasiswa
+CREATE TABLE mahasiswa (
+    nim VARCHAR(15) PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    jurusan VARCHAR(50) NOT NULL,
+    angkatan YEAR
+);
+
+-- 2. Tabel Mata Kuliah
+CREATE TABLE mata_kuliah (
+    kode_mk VARCHAR(10) PRIMARY KEY,
+    nama_mk VARCHAR(100) NOT NULL,
+    sks INT
+);
+
+-- 3. Tabel Perkuliahan (untuk menyimpan nilai mahasiswa di mata kuliah)
+CREATE TABLE perkuliahan (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nim VARCHAR(15),
+    kode_mk VARCHAR(10),
+    nilai DECIMAL(5,2),
+    FOREIGN KEY (nim) REFERENCES mahasiswa(nim) ON DELETE CASCADE,
+    FOREIGN KEY (kode_mk) REFERENCES mata_kuliah(kode_mk) ON DELETE CASCADE
+);
+
+-- ======================================================
+-- MEMBUAT TABEL UNTUK TUGAS TAMBAHAN (PRODUCTS)
+-- ======================================================
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY AUTO_INCREMENT,
+    product_name VARCHAR(100),
+    category VARCHAR(50),
+    price DECIMAL(10, 2)
+);
+
+-- Mengaktifkan kembali pengecekan foreign key
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ======================================================
+-- MENGISI DATA CONTOH
+-- ======================================================
+
+-- Data Mahasiswa
+INSERT INTO mahasiswa (nim, nama, jurusan, angkatan) VALUES
+('220001', 'Ahmad Fauzi', 'Informatika', 2022),
+('220002', 'Budi Santoso', 'Informatika', 2022),
+('220003', 'Citra Lestari', 'Sistem Informasi', 2022),
+('230004', 'Dewi Anggraini', 'Informatika', 2023),
+('230005', 'Eko Prasetyo', 'Sistem Informasi', 2023),
+('230006', 'Fitri Handayani', 'Manajemen', 2023);
+
+-- Data Mata Kuliah
+INSERT INTO mata_kuliah (kode_mk, nama_mk, sks) VALUES
+('INF101', 'Algoritma Pemrograman', 3),
+('INF102', 'Basis Data', 3),
+('SI201', 'Analisis Proses Bisnis', 3),
+('SI202', 'E-Business', 2),
+('MGT301', 'Manajemen Keuangan', 3),
+('MGT302', 'Kewirausahaan', 2);
+
+-- Data Perkuliahan (Nilai)
+INSERT INTO perkuliahan (nim, kode_mk, nilai) VALUES
+('220001', 'INF101', 85.5),
+('220001', 'INF102', 90.0),
+('220001', 'SI201', 78.0),
+('220002', 'INF101', 92.0),
+('220002', 'INF102', 88.0),
+('220003', 'SI201', 85.0),
+('220003', 'SI202', 95.0),
+('220003', 'INF101', 70.0),
+('230004', 'INF101', 88.5),
+('230004', 'INF102', 82.0),
+('230005', 'SI201', 75.0),
+('230005', 'SI202', 88.0),
+('230006', 'MGT301', 91.0),
+('230006', 'MGT302', 85.0);
+
+-- Data Products (untuk tugas tambahan)
+INSERT INTO products (product_name, category, price) VALUES 
+('Laptop A', 'Electronics', 1200.00), 
+('Smartphone B', 'Electronics', 800.00), 
+('Tablet C', 'Electronics', 500.00), 
+('Shirt D', 'Clothing', 25.00), 
+('Jeans E', 'Clothing', 45.00), 
+('Shoes F', 'Clothing', 60.00), 
+('Book G', 'Books', 15.00), 
+('Notebook H', 'Books', 10.00), 
+('Pen I', 'Stationery', 2.00), 
+('Pencil J', 'Stationery', 1.50);
+
+-- ======================================================
+-- JAWABAN SOAL UTAMA
+-- ======================================================
+
+-- Soal 1: Menghitung jumlah mahasiswa per jurusan.
+SELECT '--- SOAL 1: Jumlah Mahasiswa per Jurusan ---' AS '';
+SELECT 
+    jurusan,
+    COUNT(*) AS jumlah_mahasiswa
+FROM mahasiswa
+GROUP BY jurusan
+ORDER BY jumlah_mahasiswa DESC;
+
+-- Soal 2: Menampilkan mahasiswa dengan nilai tertinggi dalam setiap mata kuliah.
+SELECT '--- SOAL 2: Nilai Tertinggi per Mata Kuliah ---' AS '';
+SELECT 
+    mk.kode_mk,
+    mk.nama_mk,
+    m.nim,
+    m.nama AS nama_mahasiswa,
+    p.nilai AS nilai_tertinggi
+FROM perkuliahan p
+JOIN mata_kuliah mk ON p.kode_mk = mk.kode_mk
+JOIN mahasiswa m ON p.nim = m.nim
+WHERE (p.kode_mk, p.nilai) IN (
+    SELECT 
+        kode_mk, 
+        MAX(nilai) AS nilai_tertinggi
+    FROM perkuliahan
+    GROUP BY kode_mk
+)
+ORDER BY mk.kode_mk;
+
+-- Soal 3: Menampilkan jumlah mata kuliah yang diambil setiap mahasiswa.
+SELECT '--- SOAL 3: Jumlah MK Diambil per Mahasiswa ---' AS '';
+SELECT 
+    m.nim,
+    m.nama,
+    m.jurusan,
+    COUNT(p.kode_mk) AS jumlah_mata_kuliah_diambil
+FROM mahasiswa m
+LEFT JOIN perkuliahan p ON m.nim = p.nim
+GROUP BY m.nim, m.nama, m.jurusan
+ORDER BY jumlah_mata_kuliah_diambil DESC;
+
+-- ======================================================
+-- JAWABAN TUGAS TAMBAHAN (Langkah 6)
+-- ======================================================
+
+-- Tugas Tambahan 1: Produk dengan harga termurah dalam setiap kategori
+SELECT '--- TUGAS TAMBAHAN 1: Harga Termurah per Kategori ---' AS '';
+SELECT p1.category, p1.product_name, p1.price AS harga_termurah
+FROM products p1
+WHERE (p1.category, p1.price) IN (
+    SELECT category, MIN(price)
+    FROM products
+    GROUP BY category
+)
+ORDER BY p1.category;
+
+-- Tugas Tambahan 2: Kategori yang memiliki produk dengan harga di atas 500
+SELECT '--- TUGAS TAMBAHAN 2: Kategori dengan Produk > 500 ---' AS '';
+SELECT DISTINCT category
+FROM products
+WHERE price > 500;
+
+-- Tugas Tambahan 3: Jumlah produk dan total harga per kategori dengan jumlah produk > 1
+SELECT '--- TUGAS TAMBAHAN 3: Kategori dengan >1 Produk ---' AS '';
+SELECT 
+    category, 
+    COUNT(*) AS jumlah_produk, 
+    SUM(price) AS total_harga
+FROM products
+GROUP BY category
+HAVING COUNT(*) > 1
+ORDER BY jumlah_produk DESC;
+
+-- ======================================================
+-- AKHIR FILE
+-- ======================================================
